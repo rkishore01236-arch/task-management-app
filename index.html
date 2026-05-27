@@ -1,0 +1,334 @@
+<!DOCTYPE html><html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Management Application</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }body {
+  background: linear-gradient(135deg, #4facfe, #00f2fe);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.container {
+  width: 100%;
+  max-width: 900px;
+  background: white;
+  border-radius: 15px;
+  padding: 25px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+h1, h2 {
+  text-align: center;
+  margin-bottom: 20px;
+  color: #333;
+}
+
+.hidden {
+  display: none;
+}
+
+input, button, select {
+  width: 100%;
+  padding: 12px;
+  margin: 10px 0;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 16px;
+}
+
+button {
+  background: #007bff;
+  color: white;
+  border: none;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #0056b3;
+}
+
+.switch {
+  text-align: center;
+  margin-top: 10px;
+  color: blue;
+  cursor: pointer;
+}
+
+.task-form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.task-form input {
+  flex: 1;
+}
+
+.task-list {
+  margin-top: 20px;
+}
+
+.task {
+  background: #f5f5f5;
+  padding: 15px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.task.completed {
+  background: #d4edda;
+  text-decoration: line-through;
+}
+
+.task-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.delete-btn {
+  background: red;
+}
+
+.edit-btn {
+  background: orange;
+}
+
+.logout-btn {
+  background: #222;
+  margin-bottom: 20px;
+}
+
+@media(max-width: 600px) {
+  .task {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .task-buttons {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .task-buttons button {
+    flex: 1;
+  }
+}
+
+  </style>
+</head>
+<body>  <div class="container"><!-- LOGIN -->
+<div id="loginPage">
+  <h1>Task Management App</h1>
+  <h2>Login</h2>
+  <input type="email" id="loginEmail" placeholder="Enter Email" />
+  <input type="password" id="loginPassword" placeholder="Enter Password" />
+  <button onclick="login()">Login</button>
+  <p class="switch" onclick="showRegister()">Don't have an account? Register</p>
+</div>
+
+<!-- REGISTER -->
+<div id="registerPage" class="hidden">
+  <h1>Task Management App</h1>
+  <h2>Register</h2>
+  <input type="text" id="registerName" placeholder="Enter Name" />
+  <input type="email" id="registerEmail" placeholder="Enter Email" />
+  <input type="password" id="registerPassword" placeholder="Enter Password" />
+  <button onclick="register()">Register</button>
+  <p class="switch" onclick="showLogin()">Already have an account? Login</p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="hidden">
+  <button class="logout-btn" onclick="logout()">Logout</button>
+  <h1>Dashboard</h1>
+
+  <div class="task-form">
+    <input type="text" id="taskInput" placeholder="Enter Task" />
+    <button onclick="addTask()">Add Task</button>
+  </div>
+
+  <div class="task-list" id="taskList"></div>
+</div>
+
+  </div>  <script>
+    let users = JSON.parse(localStorage.getItem('users')) || [];
+    let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+    let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+    function saveData() {
+      localStorage.setItem('users', JSON.stringify(users));
+      localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function showRegister() {
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('registerPage').classList.remove('hidden');
+    }
+
+    function showLogin() {
+      document.getElementById('registerPage').classList.add('hidden');
+      document.getElementById('loginPage').classList.remove('hidden');
+    }
+
+    function register() {
+      const name = document.getElementById('registerName').value;
+      const email = document.getElementById('registerEmail').value;
+      const password = document.getElementById('registerPassword').value;
+
+      if (!name || !email || !password) {
+        alert('Please fill all fields');
+        return;
+      }
+
+      const existing = users.find(user => user.email === email);
+
+      if (existing) {
+        alert('User already exists');
+        return;
+      }
+
+      users.push({ name, email, password });
+      saveData();
+
+      alert('Registration Successful');
+      showLogin();
+    }
+
+    function login() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+
+      const user = users.find(
+        user => user.email === email && user.password === password
+      );
+
+      if (!user) {
+        alert('Invalid Email or Password');
+        return;
+      }
+
+      currentUser = user;
+      localStorage.setItem('currentUser', JSON.stringify(user));
+
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+
+      loadTasks();
+    }
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      location.reload();
+    }
+
+    function addTask() {
+      const taskInput = document.getElementById('taskInput');
+      const text = taskInput.value;
+
+      if (!text) {
+        alert('Enter task');
+        return;
+      }
+
+      const task = {
+        id: Date.now(),
+        text,
+        completed: false,
+        user: currentUser.email
+      };
+
+      tasks.push(task);
+      saveData();
+      taskInput.value = '';
+      loadTasks();
+    }
+
+    function loadTasks() {
+      const taskList = document.getElementById('taskList');
+      taskList.innerHTML = '';
+
+      const userTasks = tasks.filter(task => task.user === currentUser.email);
+
+      if (userTasks.length === 0) {
+        taskList.innerHTML = '<p>No tasks available</p>';
+        return;
+      }
+
+      userTasks.forEach(task => {
+        const div = document.createElement('div');
+        div.className = task.completed ? 'task completed' : 'task';
+
+        div.innerHTML = `
+          <div>
+            <strong>${task.text}</strong><br>
+            Status: ${task.completed ? 'Completed' : 'Pending'}
+          </div>
+
+          <div class="task-buttons">
+            <button onclick="toggleTask(${task.id})">${task.completed ? 'Undo' : 'Complete'}</button>
+            <button class="edit-btn" onclick="editTask(${task.id})">Edit</button>
+            <button class="delete-btn" onclick="deleteTask(${task.id})">Delete</button>
+          </div>
+        `;
+
+        taskList.appendChild(div);
+      });
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(task => {
+        if (task.id === id) {
+          task.completed = !task.completed;
+        }
+        return task;
+      });
+
+      saveData();
+      loadTasks();
+    }
+
+    function editTask(id) {
+      const newTask = prompt('Edit Task');
+
+      if (!newTask) return;
+
+      tasks = tasks.map(task => {
+        if (task.id === id) {
+          task.text = newTask;
+        }
+        return task;
+      });
+
+      saveData();
+      loadTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(task => task.id !== id);
+      saveData();
+      loadTasks();
+    }
+
+    if (currentUser) {
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      loadTasks();
+    }
+  </script></body>
+</html>
